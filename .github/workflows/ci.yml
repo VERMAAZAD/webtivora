@@ -1,0 +1,52 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - name: API tests (real MongoDB via mongodb-memory-server)
+        run: npm run test:api
+      - name: Web tests
+        run: npm run test:web
+      - name: Production build
+        run: npm run build
+        env: { NEXT_PUBLIC_API_URL: "http://localhost:4000/api/v1", NEXT_PUBLIC_SITE_URL: "http://localhost:3000" }
+      - name: Dependency audit (fails on high/critical)
+        run: npm audit --audit-level=high
+      - name: API docs are up to date
+        run: |
+          npm run docs:openapi -w @webtivora/api
+          git diff --exit-code docs/openapi.json docs/api.md || (echo "::error::Run 'npm run docs:openapi -w @webtivora/api' and commit the result" && exit 1)
+  e2e-browser:            # manual: browser tests have not been run by the authors; start here the first time
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mongo: { image: "mongo:7", ports: ["27017:27017"] }
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017/webtivora_e2e
+      JWT_ACCESS_SECRET: ci-only-secret-ci-only-secret-ci-only-secret-12
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      CORS_ORIGINS: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build:shared
+      - run: npm run e2e:seed -w @webtivora/api
+      - run: npm run dev:api &
+      - run: npm run dev:web &
+      - run: cd e2e && npm install && npx playwright install --with-deps chromium && npx wait-on http://localhost:3000 http://localhost:4000/api/v1/ready && npm test

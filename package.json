@@ -1,0 +1,25 @@
+{
+  "name": "webtivora",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w @webtivora/shared",
+    "dev:api": "npm run dev -w @webtivora/api",
+    "dev:web": "npm run dev -w @webtivora/web",
+    "build": "npm run build:shared && npm run build -w @webtivora/api && npm run build -w @webtivora/web",
+    "typecheck": "npm run build:shared && npm run typecheck -w @webtivora/api && npm run typecheck -w @webtivora/web",
+    "test": "npm run build:shared && npm run test -w @webtivora/api && npm run test -w @webtivora/web",
+    "test:api": "npm run build:shared && npm run test -w @webtivora/api",
+    "test:web": "npm run build:shared && npm run test -w @webtivora/web",
+    "docs": "npm run docs:openapi -w @webtivora/api && npm run docs:database -w @webtivora/api"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.23"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+import { Router } from "express";
+import rateLimit from "express-rate-limit";
+import { registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema, tokenSchema, changePasswordSchema } from "@webtivora/shared";
+import { validate } from "../middleware/validate";
+import { authenticate } from "../middleware/auth";
+import * as c from "../controllers/auth.controller";
+
+const strict = rateLimit({ windowMs: 15 * 60 * 1000, limit: process.env.NODE_ENV === "test" ? 1000 : 20, standardHeaders: true, legacyHeaders: false, message: { success: false, error: { code: "RATE_LIMITED", message: "Too many requests. Try again later." } } });
+export const authRouter = Router();
+authRouter.post("/register", strict, validate(registerSchema), c.register);
+authRouter.post("/verify-email", strict, validate(tokenSchema), c.verifyEmail);
+authRouter.post("/resend-verification", strict, validate(forgotPasswordSchema), c.resendVerification);
+authRouter.post("/login", strict, validate(loginSchema), c.login);
+authRouter.post("/refresh", c.refresh);
+authRouter.post("/logout", c.logout);
+authRouter.post("/logout-all", authenticate, c.logoutAll);
+authRouter.get("/me", authenticate, c.me);
+authRouter.post("/forgot-password", strict, validate(forgotPasswordSchema), c.forgotPassword);
+authRouter.post("/reset-password", strict, validate(resetPasswordSchema), c.resetPassword);
+authRouter.get("/sessions", authenticate, c.listSessions);
+authRouter.delete("/sessions/:id", authenticate, c.revokeSession);
+authRouter.post("/change-password", strict, authenticate, validate(changePasswordSchema), c.changePassword);

@@ -1,0 +1,33 @@
+import { Router } from "express";
+import * as S from "@webtivora/shared";
+import { authenticate } from "../middleware/auth";
+import { clientScope } from "../middleware/clientScope";
+import { validate as v } from "../middleware/validate";
+import { validateIds } from "../middleware/params";
+import * as p from "../controllers/portal.controller";
+import * as seo from "../controllers/portal-seo.controller";
+import * as fin from "../controllers/portal-finance.controller";
+
+// Every route here requires a signed-in CLIENT linked to an ACTIVE company (clientScope).
+export const portalRouter = Router(); validateIds(portalRouter, "id");
+portalRouter.use(authenticate, clientScope);
+portalRouter.get("/overview", p.overview);
+portalRouter.get("/projects", p.listProjects);
+portalRouter.get("/projects/:id", p.getProject);
+portalRouter.get("/tasks", p.listTasks);
+portalRouter.get("/conversations", p.listConversations);
+portalRouter.post("/conversations", v(S.conversationCreateSchema), p.createConversation);
+portalRouter.get("/conversations/:id", p.getConversation);
+portalRouter.post("/conversations/:id/messages", v(S.messageSchema), p.postMessage);
+portalRouter.get("/tickets", p.listTickets);
+portalRouter.post("/tickets", v(S.ticketCreateSchema), p.createTicket);
+portalRouter.get("/tickets/:id", p.getTicket);
+portalRouter.post("/tickets/:id/replies", v(S.ticketReplySchema.pick({ body: true })), p.replyTicket);
+portalRouter.patch("/account", v(S.accountUpdateSchema), p.updateAccount);
+portalRouter.post("/account/closure-request", p.requestClosure);
+portalRouter.get("/seo/audits", seo.listAudits);
+portalRouter.get("/seo/audits/:id", seo.getAudit);
+portalRouter.get("/seo/audits/:id/report.pdf", seo.pdf);
+portalRouter.get("/invoices", fin.list);
+portalRouter.get("/invoices/:id", fin.detail);
+portalRouter.get("/invoices/:id/pdf", fin.pdf);
